@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TradeEdge</title>
+
+<!-- PWA / iOS home screen -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TradeEdge">
+<meta name="theme-color" content="#09090f">
+<meta name="description" content="Calcolatore futures bidirezionale — rischio, rendimento, R:R, scala out, simulatore sessione.">
+
+<!-- Open Graph (condivisione link) -->
+<meta property="og:title" content="TradeEdge — Futures Calculator">
+<meta property="og:description" content="Calcola rischio, rendimento e R:R su futures in tempo reale. Bidirezionale, mobile-first.">
+<meta property="og:type" content="website">
+
+<!-- iOS icon generata via SVG inline come data URI -->
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%2309090f'/%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%237c6dfa' stop-opacity='.3'/%3E%3Cstop offset='100%25' stop-color='%2309090f' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpolyline points='30,130 65,80 95,105 130,50 150,65' fill='none' stroke='%2300dfa0' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='150' cy='65' r='7' fill='%2300dfa0'/%3E%3Cline x1='30' y1='148' x2='150' y2='148' stroke='%237c6dfa' stroke-width='3' stroke-linecap='round' opacity='.5'/%3E%3C/svg%3E">
+
+<!-- PWA manifest inline -->
+<link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22TradeEdge%22%2C%22short_name%22%3A%22TradeEdge%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%2309090f%22%2C%22theme_color%22%3A%22%2309090f%22%7D">
+
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#09090f;--s1:#111118;--s2:#18181f;--s3:#222230;--s4:#2a2a3a;
+  --b:#2c2c3e;--b2:#3a3a50;
+  --acc:#7c6dfa;--acc2:#fa6d6d;--grn:#00dfa0;--amb:#fbb040;--blue:#4da8ff;
+  --txt:#eeeef8;--muted:#6868a0;
+  --mono:'DM Mono',monospace;--sans:'Syne',sans-serif;
+  --r:12px;--r2:18px;
+}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);min-height:100dvh;overscroll-behavior:none;padding-bottom:80px}
+
+/* NAV TABS */
+.nav{position:sticky;top:0;z-index:100;background:var(--bg);border-bottom:1px solid var(--b);display:flex;overflow-x:auto;scrollbar-width:none;padding:0 8px}
+.nav::-webkit-scrollbar{display:none}
+.ntab{flex-shrink:0;padding:14px 14px;font:500 11px/1 var(--mono);color:var(--muted);letter-spacing:.06em;cursor:pointer;border-bottom:2px solid transparent;transition:.15s;white-space:nowrap}
+.ntab.on{color:var(--acc);border-bottom-color:var(--acc)}
+
+/* PAGE */
+.page{display:none;padding:0 0 8px}
+.page.on{display:block}
+
+/* SECTION LABEL */
+.sec{font:500 10px/1 var(--mono);color:var(--muted);letter-spacing:.08em;padding:14px 14px 6px;text-transform:uppercase}
+
+/* CHIP STRIP */
+.strip{display:flex;gap:7px;overflow-x:auto;padding:4px 14px 4px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.chip{flex-shrink:0;background:var(--s1);border:1px solid var(--b);border-radius:10px;padding:8px 12px;cursor:pointer;text-align:center;transition:.15s;min-width:62px}
+.chip:active{transform:scale(.93)}
+.chip.on{background:var(--acc);border-color:var(--acc)}
+.chip-n{font:600 13px/1 var(--sans)}
+.chip-m{font:400 10px/1 var(--mono);opacity:.65;margin-top:3px}
+
+/* DIR TOGGLE */
+.dir-row{display:flex;gap:7px;margin:6px 14px}
+.dir-btn{flex:1;padding:9px;background:var(--s1);border:1px solid var(--b);border-radius:9px;font:500 12px/1 var(--sans);color:var(--muted);cursor:pointer;text-align:center;transition:.15s}
+.dir-btn.on{background:var(--s3);border-color:var(--b2);color:var(--txt)}
+.dir-btn:active{transform:scale(.96)}
+
+/* FIELDS CARD */
+.fcard{margin:6px 14px;background:var(--s1);border:1px solid var(--b);border-radius:var(--r2);overflow:hidden}
+.field{display:flex;align-items:center;padding:12px 14px;border-bottom:1px solid var(--b);gap:10px;transition:background .12s;position:relative}
+.field:last-child{border-bottom:none}
+.field:focus-within{background:var(--s2)}
+.ficon{width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0}
+.fi-acc{background:rgba(124,109,250,.14);color:var(--acc)}
+.fi-red{background:rgba(250,109,109,.14);color:var(--acc2)}
+.fi-grn{background:rgba(0,223,160,.1);color:var(--grn)}
+.fi-amb{background:rgba(251,176,64,.1);color:var(--amb)}
+.fi-nt{background:var(--s3);color:var(--muted)}
+.fi-blue{background:rgba(77,168,255,.12);color:var(--blue)}
+.fmeta{flex:1;min-width:0}
+.flabel{font:400 10px/1 var(--mono);color:var(--muted);letter-spacing:.05em;margin-bottom:3px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.ftag{font:500 9px/1 var(--mono);padding:2px 5px;border-radius:4px;letter-spacing:.04em;flex-shrink:0}
+.ftag.inp{background:rgba(124,109,250,.18);color:var(--acc)}
+.ftag.out{background:rgba(0,223,160,.12);color:var(--grn)}
+.finput{width:100%;background:transparent;border:none;outline:none;font:500 19px/1 var(--mono);color:var(--txt);padding:0;-moz-appearance:textfield}
+.finput::-webkit-outer-spin-button,.finput::-webkit-inner-spin-button{-webkit-appearance:none}
+.funit{font:400 12px/1 var(--mono);color:var(--muted);flex-shrink:0}
+.fsub{font:400 10px/1 var(--mono);color:var(--b2);margin-top:2px}
+.field:focus-within::after{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--acc)}
+
+/* RESULTS GRID */
+.rgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:7px 14px 0}
+.rc{background:var(--s1);border:1px solid var(--b);border-radius:var(--r);padding:12px 13px}
+.rc.wide{grid-column:span 2}
+.rlabel{font:400 10px/1 var(--mono);color:var(--muted);letter-spacing:.05em;margin-bottom:5px}
+.rval{font:500 20px/1 var(--mono)}
+.rval.grn{color:var(--grn)}.rval.red{color:var(--acc2)}.rval.acc{color:var(--acc)}.rval.amb{color:var(--amb)}.rval.blue{color:var(--blue)}
+.rsub{font:400 10px/1 var(--mono);color:var(--b2);margin-top:3px}
+
+/* RR BAR */
+.rrcard{margin:7px 14px 0;background:var(--s1);border:1px solid var(--b);border-radius:var(--r);padding:13px 14px}
+.rrtop{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.rrlbl{font:400 10px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.rrnum{font:500 24px/1 var(--mono)}
+.rrtrack{height:5px;background:var(--s3);border-radius:3px;overflow:hidden;margin-bottom:4px}
+.rrfill{height:100%;border-radius:3px;transition:width .4s cubic-bezier(.4,0,.2,1),background .3s}
+.rrticks{display:flex;justify-content:space-between}
+.rrtick{font:400 9px/1 var(--mono);color:var(--muted)}
+.rrcmt{font:400 11px/1 var(--mono);margin-top:7px}
+
+/* NOZ STRIP */
+.noz{display:flex;align-items:center;justify-content:space-between;margin:7px 14px 0;background:var(--s2);border:1px solid var(--b);border-radius:var(--r);padding:11px 14px}
+.nozl{font:400 10px/1 var(--mono);color:var(--muted);margin-bottom:3px;letter-spacing:.05em}
+.nozv{font:500 15px/1 var(--mono);color:var(--acc)}
+.nozleva{font:400 11px/1 var(--mono);color:var(--muted)}
+.nozleva b{color:var(--txt)}
+
+/* RISK ALERT */
+.riskbar{display:flex;align-items:center;gap:9px;margin:7px 14px 0;border-radius:var(--r);padding:10px 14px;font:400 12px/1.4 var(--mono)}
+.riskbar.ok{background:rgba(0,223,160,.07);border:1px solid rgba(0,223,160,.18);color:var(--grn)}
+.riskbar.warn{background:rgba(251,176,64,.07);border:1px solid rgba(251,176,64,.18);color:var(--amb)}
+.riskbar.bad{background:rgba(250,109,109,.07);border:1px solid rgba(250,109,109,.2);color:var(--acc2)}
+.rdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+
+/* PRESETS */
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:6px 14px 0}
+.pcard{background:var(--s1);border:1px solid var(--b);border-radius:var(--r);padding:11px 13px;cursor:pointer;transition:.15s}
+.pcard:active{background:var(--s2);transform:scale(.96)}
+.pcard-icon{font-size:15px;margin-bottom:4px}
+.pcard-title{font:600 12px/1.3 var(--sans);margin-bottom:2px}
+.pcard-desc{font:400 10px/1.4 var(--mono);color:var(--muted)}
+
+/* SAVE PRESET */
+.save-row{display:flex;gap:8px;margin:7px 14px 0;align-items:center}
+.save-input{flex:1;background:var(--s1);border:1px solid var(--b);border-radius:9px;padding:9px 12px;font:400 13px/1 var(--mono);color:var(--txt);outline:none}
+.save-input:focus{border-color:var(--acc)}
+.save-btn{background:var(--acc);border:none;border-radius:9px;padding:9px 14px;font:600 12px/1 var(--sans);color:#fff;cursor:pointer;flex-shrink:0;transition:.15s}
+.save-btn:active{transform:scale(.95);opacity:.85}
+.saved-list{margin:6px 14px 0;display:flex;flex-direction:column;gap:5px}
+.saved-item{display:flex;align-items:center;background:var(--s1);border:1px solid var(--b);border-radius:10px;padding:10px 13px;gap:10px;cursor:pointer;transition:.15s}
+.saved-item:active{background:var(--s2)}
+.saved-name{font:500 13px/1 var(--sans);flex:1}
+.saved-detail{font:400 10px/1 var(--mono);color:var(--muted);margin-top:2px}
+.saved-del{font-size:14px;color:var(--muted);padding:4px;cursor:pointer;flex-shrink:0}
+
+/* ── BREAKEVEN PAGE ── */
+.be-result{margin:7px 14px;background:var(--s2);border:1px solid var(--b);border-radius:var(--r2);padding:18px}
+.be-row{display:flex;justify-content:space-between;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--b)}
+.be-row:last-child{border-bottom:none}
+.be-lbl{font:400 11px/1 var(--mono);color:var(--muted)}
+.be-val{font:500 16px/1 var(--mono)}
+.be-val.grn{color:var(--grn)}.be-val.amb{color:var(--amb)}.be-val.acc{color:var(--acc)}
+
+/* ── SIMULATOR PAGE ── */
+.sim-controls{margin:6px 14px;background:var(--s1);border:1px solid var(--b);border-radius:var(--r2);overflow:hidden}
+.slider-row{padding:13px 14px;border-bottom:1px solid var(--b)}
+.slider-row:last-child{border-bottom:none}
+.slider-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.slider-lbl{font:400 10px/1 var(--mono);color:var(--muted);letter-spacing:.05em}
+.slider-val{font:500 16px/1 var(--mono)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.sim-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:7px 14px 0}
+.stat{background:var(--s1);border:1px solid var(--b);border-radius:var(--r);padding:11px 12px;text-align:center}
+.stat-lbl{font:400 10px/1 var(--mono);color:var(--muted);margin-bottom:4px}
+.stat-val{font:500 16px/1 var(--mono)}
+.stat-val.grn{color:var(--grn)}.stat-val.red{color:var(--acc2)}.stat-val.amb{color:var(--amb)}
+.chart-wrap{margin:7px 14px 0;background:var(--s1);border:1px solid var(--b);border-radius:var(--r);padding:12px;height:200px;position:relative}
+canvas#sim-chart{width:100%!important;height:100%!important}
+.sim-table{margin:7px 14px 0;background:var(--s1);border:1px solid var(--b);border-radius:var(--r);overflow:hidden;max-height:220px;overflow-y:auto}
+.sim-table table{width:100%;border-collapse:collapse;font:400 11px/1 var(--mono)}
+.sim-table th{background:var(--s2);padding:8px 10px;color:var(--muted);text-align:left;font-weight:400;letter-spacing:.04em;position:sticky;top:0}
+.sim-table td{padding:7px 10px;border-top:1px solid var(--b);color:var(--txt)}
+.sim-table tr:hover td{background:var(--s2)}
+
+/* ── PARTIAL CLOSE PAGE ── */
+.partial-visual{margin:7px 14px;background:var(--s1);border:1px solid var(--b);border-radius:var(--r2);padding:16px}
+.pv-bar{height:10px;border-radius:5px;background:var(--s3);overflow:hidden;margin:10px 0}
+.pv-fill{height:100%;border-radius:5px;transition:width .3s;background:var(--grn)}
+.pv-labels{display:flex;justify-content:space-between;font:400 10px/1 var(--mono);color:var(--muted);margin-top:3px}
+
+/* ── CONVERTER PAGE ── */
+.conv-big{margin:7px 14px 0;background:var(--s1);border:1px solid var(--b);border-radius:var(--r2);overflow:hidden}
+.conv-field{display:flex;align-items:center;padding:14px;border-bottom:1px solid var(--b);gap:10px}
+.conv-field:last-child{border-bottom:none}
+.conv-finput{flex:1;background:transparent;border:none;outline:none;font:500 22px/1 var(--mono);color:var(--txt);-moz-appearance:textfield}
+.conv-finput::-webkit-outer-spin-button,.conv-finput::-webkit-inner-spin-button{-webkit-appearance:none}
+.conv-unit{font:400 12px/1 var(--mono);color:var(--muted);min-width:60px;text-align:right}
+.conv-lbl{font:400 10px/1 var(--mono);color:var(--muted);margin-bottom:4px;letter-spacing:.05em}
+.arrow-sep{text-align:center;font-size:18px;color:var(--muted);padding:4px 0}
+</style>
+</head>
+<body>
+
+<!-- iOS install banner (visibile solo su Safari mobile, non in standalone) -->
+<div id="install-banner" style="background:#1a1a2e;border-bottom:1px solid #2c2c3e;padding:10px 14px;align-items:center;gap:10px;font:400 12px/1.4 'DM Mono',monospace;display:flex">
+  <div style="width:34px;height:34px;border-radius:8px;background:#09090f;border:1px solid #2c2c3e;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+    <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><polyline points="3,15 7,9 10,12 14,6 17,8" stroke="#00dfa0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="8" r="1.8" fill="#00dfa0"/></svg>
+  </div>
+  <div style="flex:1;color:#6868a0">Installa: <b style="color:#eeeef8">Condividi ↑ → Aggiungi a Home</b></div>
+  <div onclick="this.parentElement.style.display='none'" style="color:#6868a0;cursor:pointer;padding:4px 6px;font-size:16px;line-height:1">✕</div>
+</div>
+
+<!-- NAV -->
+<div class="nav">
+  <div class="ntab on" onclick="showPage('calc',this)">⊞ Calcolo</div>
+  <div class="ntab" onclick="showPage('breakeven',this)">↔ Breakeven</div>
+  <div class="ntab" onclick="showPage('sim',this)">∿ Simulatore</div>
+  <div class="ntab" onclick="showPage('partial',this)">⊠ Scala Out</div>
+  <div class="ntab" onclick="showPage('conv',this)">⇄ Conversione</div>
+  <div class="ntab" onclick="showPage('presets',this)">☆ Preset</div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE: CALCOLO
+══════════════════════════════════════ -->
+<div class="page on" id="page-calc">
+  <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 14px 0">
+    <div style="font:700 15px/1 'Syne',sans-serif;letter-spacing:.04em">TRADE<span style="color:#7c6dfa">EDGE</span></div>
+    <div style="font:500 10px/1 'DM Mono',monospace;background:#7c6dfa;color:#fff;padding:3px 9px;border-radius:20px;letter-spacing:.06em">PRO</div>
+  </div>
+  <div class="sec">Strumento</div>
+  <div class="strip" id="chips"></div>
+
+  <div class="sec">Direzione</div>
+  <div class="dir-row">
+    <div class="dir-btn on" id="dir-long" onclick="setDir('long')">▲ Long</div>
+    <div class="dir-btn" id="dir-short" onclick="setDir('short')">▼ Short</div>
+  </div>
+
+  <div class="sec">Parametri — modifica qualsiasi campo</div>
+  <div class="fcard">
+    <div class="field">
+      <div class="ficon fi-acc">◎</div>
+      <div class="fmeta">
+        <div class="flabel">PREZZO ENTRATA</div>
+        <input class="finput" id="i-entry" type="number" value="7560" step="0.25" inputmode="decimal" oninput="onInput('entry')">
+      </div>
+      <div class="funit" id="u-entry">USD</div>
+    </div>
+    <div class="field">
+      <div class="ficon fi-nt">#</div>
+      <div class="fmeta">
+        <div class="flabel">N° CONTRATTI</div>
+        <input class="finput" id="i-contracts" type="number" value="1" step="1" min="1" inputmode="numeric" oninput="onInput('contracts')">
+      </div>
+      <div class="funit"></div>
+    </div>
+    <div class="field">
+      <div class="ficon fi-red">↓</div>
+      <div class="fmeta">
+        <div class="flabel">STOP LOSS (punti) <span class="ftag inp" id="tag-sl-pts">input</span></div>
+        <input class="finput" id="i-sl-pts" type="number" value="14.75" step="0.25" inputmode="decimal" oninput="onInput('sl-pts')">
+        <div class="fsub" id="sub-sl-pts">59 tick</div>
+      </div>
+      <div class="funit">pt</div>
+    </div>
+    <div class="field">
+      <div class="ficon fi-grn">↑</div>
+      <div class="fmeta">
+        <div class="flabel">TAKE PROFIT (punti) <span class="ftag inp" id="tag-tp-pts">input</span></div>
+        <input class="finput" id="i-tp-pts" type="number" value="24.25" step="0.25" inputmode="decimal" oninput="onInput('tp-pts')">
+        <div class="fsub" id="sub-tp-pts">97 tick</div>
+      </div>
+      <div class="funit">pt</div>
+    </div>
+    <div class="field">
+      <div class="ficon fi-red">$</div>
+      <div class="fmeta">
+        <div class="flabel">RISCHIO MAX <span class="ftag out" id="tag-risk">calcolato</span></div>
+        <input class="finput" id="i-risk" type="number" step="0.5" inputmode="decimal" oninput="onInput('risk')">
+        <div class="fsub" id="sub-risk"></div>
+      </div>
+      <div class="funit" id="u-risk">USD</div>
+    </div>
+    <div class="field">
+      <div class="ficon fi-grn">$</div>
+      <div class="fmeta">
+        <div class="flabel">RENDIMENTO TARGET <span class="ftag out" id="tag-reward">calcolato</span></div>
+        <input class="finput" id="i-reward" type="number" step="0.5" inputmode="decimal" oninput="onInput('reward')">
+        <div class="fsub" id="sub-reward"></div>
+      </div>
+      <div class="funit" id="u-reward">USD</div>
+    </div>
+    <div class="field">
+      <div class="ficon fi-acc">÷</div>
+      <div class="fmeta">
+        <div class="flabel">RAPPORTO R:R <span class="ftag out" id="tag-rr">calcolato</span></div>
+        <input class="finput" id="i-rr" type="number" step="0.1" min="0.1" inputmode="decimal" oninput="onInput('rr')">
+        <div class="fsub">rendimento ÷ rischio</div>
+      </div>
+      <div class="funit">: 1</div>
+    </div>
+    <div class="field">
+      <div class="ficon fi-amb">Ξ</div>
+      <div class="fmeta">
+        <div class="flabel">CAPITALE CONTO</div>
+        <input class="finput" id="i-capital" type="number" value="10000" step="100" inputmode="decimal" oninput="onInput('capital')">
+      </div>
+      <div class="funit" id="u-capital">USD</div>
+    </div>
+    <div class="field">
+      <div class="ficon fi-amb">%</div>
+      <div class="fmeta">
+        <div class="flabel">RISCHIO % CONTO <span class="ftag out" id="tag-risk-pct">calcolato</span></div>
+        <input class="finput" id="i-risk-pct" type="number" step="0.1" min="0.01" max="100" inputmode="decimal" oninput="onInput('risk-pct')">
+        <div class="fsub" id="sub-risk-pct"></div>
+      </div>
+      <div class="funit">%</div>
+    </div>
+  </div>
+
+  <!-- NOZ -->
+  <div class="noz">
+    <div><div class="nozl">VALORE NOZIONALE</div><div class="nozv" id="noz-val">—</div></div>
+    <div style="text-align:right"><div class="nozl">LEVA</div><div class="nozleva">Day <b id="leva-day">—</b> &nbsp;Ovn <b id="leva-ovn">—</b></div></div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="rgrid">
+    <div class="rc"><div class="rlabel">PREZZO STOP</div><div class="rval acc" id="r-sl-price">—</div><div class="rsub" id="r-sl-sub"></div></div>
+    <div class="rc"><div class="rlabel">PREZZO TARGET</div><div class="rval acc" id="r-tp-price">—</div><div class="rsub" id="r-tp-sub"></div></div>
+    <div class="rc"><div class="rlabel">VALORE TICK</div><div class="rval amb" id="r-tick">—</div><div class="rsub" id="r-tick-sub"></div></div>
+    <div class="rc"><div class="rlabel">MARGINE GIORNALIERO</div><div class="rval" id="r-margin-day">—</div><div class="rsub" id="r-margin-ovn"></div></div>
+  </div>
+
+  <!-- RR BAR -->
+  <div class="rrcard">
+    <div class="rrtop"><div class="rrlbl">RAPPORTO R:R</div><div class="rrnum" id="rr-display">—</div></div>
+    <div class="rrtrack"><div class="rrfill" id="rr-fill" style="width:0"></div></div>
+    <div class="rrticks"><span class="rrtick">0</span><span class="rrtick">1:1</span><span class="rrtick">2:1</span><span class="rrtick">3:1</span><span class="rrtick">4:1+</span></div>
+    <div class="rrcmt" id="rr-cmt"></div>
+  </div>
+
+  <!-- RISK ALERT -->
+  <div class="riskbar ok" id="riskbar"><div class="rdot" id="rdot" style="background:var(--grn)"></div><span id="risk-msg">Inserisci i parametri</span></div>
+
+  <!-- QUICK PRESETS -->
+  <div class="sec">Preset rapidi</div>
+  <div class="pgrid">
+    <div class="pcard" onclick="applyPreset('rr2')"><div class="pcard-icon">⚖</div><div class="pcard-title">R:R 2:1</div><div class="pcard-desc">TP da SL attuale</div></div>
+    <div class="pcard" onclick="applyPreset('rr3')"><div class="pcard-icon">⚖</div><div class="pcard-title">R:R 3:1</div><div class="pcard-desc">TP da SL attuale</div></div>
+    <div class="pcard" onclick="applyPreset('risk1')"><div class="pcard-icon">◈</div><div class="pcard-title">Rischio 1%</div><div class="pcard-desc">SL da capitale</div></div>
+    <div class="pcard" onclick="applyPreset('risk2')"><div class="pcard-icon">◈</div><div class="pcard-title">Rischio 2%</div><div class="pcard-desc">SL da capitale</div></div>
+    <div class="pcard" onclick="applyPreset('micro')"><div class="pcard-icon">▸</div><div class="pcard-title">Passa al Micro</div><div class="pcard-desc">Stessa size, ÷10</div></div>
+    <div class="pcard" onclick="applyPreset('besl')"><div class="pcard-icon">↔</div><div class="pcard-title">SL Breakeven</div><div class="pcard-desc">SL = entry</div></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE: BREAKEVEN
+══════════════════════════════════════ -->
+<div class="page" id="page-breakeven">
+  <div class="sec">Spostamento SL a Breakeven</div>
+  <div class="fcard">
+    <div class="field">
+      <div class="ficon fi-acc">◎</div>
+      <div class="fmeta"><div class="flabel">PREZZO ENTRATA</div>
+        <input class="finput" id="be-entry" type="number" value="7560" step="0.25" inputmode="decimal" oninput="calcBreakeven()">
+      </div><div class="funit" id="be-u">USD</div>
+    </div>
+    <div class="field">
+      <div class="ficon fi-nt">#</div>
+      <div class="fmeta"><div class="flabel">N° CONTRATTI</div>
+        <input class="finput" id="be-contracts" type="number" value="1" min="1" step="1" inputmode="numeric" oninput="calcBreakeven()">
+      </div><div class="funit"></div>
+    </div>
+    <div class="field">
+      <div class="ficon fi-red">↓</div>
+      <div class="fmeta"><div class="flabel">STOP LOSS ORIGINALE (punti)</div>
+        <input class="finput" id="be-sl" type="number" value="14.75" step="0.25" inputmode="decimal" oninput="calcBreakeven()">
+      </div><div class="funit">pt</div>
+    </div>
+    <div class="field">
+      <div class="ficon fi-grn">↑</div>
+      <div class="fmeta"><div class="flabel">PRIMO TARGET PARZIALE (punti)</div>
+        <input class="finput" id="be-tp1" type="number" value="12" step="0.25" inputmode="decimal" oninput="calcBreakeven()">
+      </div><div class="funit">pt</div>
+    </div>
+    <div class="field">
+      <div class="ficon fi-nt">%</div>
+      <div class="fmeta"><div class="flabel">CHIUSURA PARZIALE A TP1</div>
+        <input class="finput" id="be-pct" type="number" value="50" min="10" max="90" step="5" inputmode="numeric" oninput="calcBreakeven()">
+      </div><div class="funit">%</div>
+    </div>
+    <div class="field">
+      <div class="ficon fi-amb">$</div>
+      <div class="fmeta"><div class="flabel">COMMISSIONE PER CONTRATTO (andata+ritorno)</div>
+        <input class="finput" id="be-comm" type="number" value="2.50" step="0.5" inputmode="decimal" oninput="calcBreakeven()">
+      </div><div class="funit">USD</div>
+    </div>
+  </div>
+
+  <div class="be-result" id="be-result">
+    <div class="be-row"><div class="be-lbl">Prezzo TP1 (chiusura parziale)</div><div class="be-val acc" id="be-tp1-price">—</div></div>
+    <div class="be-row"><div class="be-lbl">Profitto realizzato a TP1</div><div class="be-val grn" id="be-profit1">—</div></div>
+    <div class="be-row"><div class="be-lbl">Perdita max restante (se SL colpito)</div><div class="be-val red" id="be-loss-remain">—</div></div>
+    <div class="be-row"><div class="be-lbl">Spostare SL a breakeven dopo</div><div class="be-val amb" id="be-move-at">— punti a favore</div></div>
+    <div class="be-row"><div class="be-lbl">Prezzo SL breakeven</div><div class="be-val grn" id="be-sl-be">—</div></div>
+    <div class="be-row"><div class="be-lbl">P&L minimo garantito (peggio caso)</div><div class="be-val" id="be-guaranteed">—</div></div>
+    <div class="be-row"><div class="be-lbl">Commissioni totali</div><div class="be-val red" id="be-comm-total">—</div></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE: SIMULATORE
+══════════════════════════════════════ -->
+<div class="page" id="page-sim">
+  <div class="sec">Simulatore sessione</div>
+  <div class="sim-controls">
+    <div class="slider-row">
+      <div class="slider-top"><span class="slider-lbl">N° TRADE</span><span class="slider-val" id="sim-n-val">20</span></div>
+      <input type="range" id="sim-n" min="5" max="100" step="5" value="20" oninput="updateSim()">
+    </div>
+    <div class="slider-row">
+      <div class="slider-top"><span class="slider-lbl">WIN RATE</span><span class="slider-val" id="sim-wr-val">45%</span></div>
+      <input type="range" id="sim-wr" min="10" max="90" step="5" value="45" oninput="updateSim()">
+    </div>
+    <div class="slider-row">
+      <div class="slider-top"><span class="slider-lbl">R:R MEDIO</span><span class="slider-val" id="sim-rr-val">2.0</span></div>
+      <input type="range" id="sim-rr" min="5" max="50" step="1" value="20" oninput="updateSim()">
+    </div>
+    <div class="slider-row">
+      <div class="slider-top"><span class="slider-lbl">RISCHIO PER TRADE</span><span class="slider-val" id="sim-risk-val">200 USD</span></div>
+      <input type="range" id="sim-risk" min="50" max="2000" step="50" value="200" oninput="updateSim()">
+    </div>
+    <div class="slider-row">
+      <div class="slider-top"><span class="slider-lbl">CAPITALE INIZIALE</span><span class="slider-val" id="sim-cap-val">10.000 USD</span></div>
+      <input type="range" id="sim-cap" min="1000" max="100000" step="1000" value="10000" oninput="updateSim()">
+    </div>
+  </div>
+
+  <div class="sim-stats">
+    <div class="stat"><div class="stat-lbl">RISULTATO ATTESO</div><div class="stat-val" id="sim-exp">—</div></div>
+    <div class="stat"><div class="stat-lbl">DRAWDOWN MAX</div><div class="stat-val red" id="sim-dd">—</div></div>
+    <div class="stat"><div class="stat-lbl">CONTO FINALE</div><div class="stat-val grn" id="sim-final">—</div></div>
+  </div>
+  <div class="sec">Curva equity (simulazione probabilistica)</div>
+  <div class="chart-wrap"><canvas id="sim-chart"></canvas></div>
+  <div class="sec">Trade per trade</div>
+  <div class="sim-table">
+    <table>
+      <thead><tr><th>#</th><th>Esito</th><th>P&L</th><th>Conto</th></tr></thead>
+      <tbody id="sim-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE: SCALA OUT
+══════════════════════════════════════ -->
+<div class="page" id="page-partial">
+  <div class="sec">Gestione posizione parziale</div>
+  <div class="fcard">
+    <div class="field">
+      <div class="ficon fi-acc">◎</div>
+      <div class="fmeta"><div class="flabel">PREZZO ENTRATA</div>
+        <input class="finput" id="pc-entry" type="number" value="7560" step="0.25" inputmode="decimal" oninput="calcPartial()">
+      </div><div class="funit" id="pc-u">USD</div>
+    </div>
+    <div class="field">
+      <div class="ficon fi-nt">#</div>
+      <div class="fmeta"><div class="flabel">N° CONTRATTI TOTALI</div>
+        <input class="finput" id="pc-contracts" type="number" value="4" min="2" step="1" inputmode="numeric" oninput="calcPartial()">
+      </div><div class="funit"></div>
+    </div>
+    <div class="field">
+      <div class="ficon fi-red">↓</div>
+      <div class="fmeta"><div class="flabel">STOP LOSS (punti)</div>
+        <input class="finput" id="pc-sl" type="number" value="14.75" step="0.25" inputmode="decimal" oninput="calcPartial()">
+      </div><div class="funit">pt</div>
+    </div>
+    <div class="field">
+      <div class="ficon fi-grn">↑</div>
+      <div class="fmeta"><div class="flabel">TARGET 1 (punti)</div>
+        <input class="finput" id="pc-tp1" type="number" value="14.75" step="0.25" inputmode="decimal" oninput="calcPartial()">
+      </div><div class="funit">pt</div>
+    </div>
+    <div class="field">
+      <div class="ficon fi-grn">↑</div>
+      <div class="fmeta"><div class="flabel">TARGET 2 (punti)</div>
+        <input class="finput" id="pc-tp2" type="number" value="24.25" step="0.25" inputmode="decimal" oninput="calcPartial()">
+      </div><div class="funit">pt</div>
+    </div>
+    <div class="field">
+      <div class="ficon fi-grn">↑</div>
+      <div class="fmeta"><div class="flabel">TARGET 3 (punti)</div>
+        <input class="finput" id="pc-tp3" type="number" value="40" step="0.25" inputmode="decimal" oninput="calcPartial()">
+      </div><div class="funit">pt</div>
+    </div>
+  </div>
+
+  <div class="sec">Distribuzione contratti</div>
+  <div class="fcard" id="pc-splits"></div>
+
+  <div class="sec">Analisi scala out</div>
+  <div class="rgrid" id="pc-results"></div>
+
+  <div class="sec">Profilo rischio/rendimento progressivo</div>
+  <div class="partial-visual" id="pc-visual"></div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE: CONVERSIONE
+══════════════════════════════════════ -->
+<div class="page" id="page-conv">
+  <div class="sec">Convertitore istantaneo</div>
+  <div class="fcard">
+    <div class="field">
+      <div class="ficon fi-acc">◎</div>
+      <div class="fmeta"><div class="flabel">PREZZO CORRENTE</div>
+        <input class="finput" id="cv-price" type="number" value="7560" step="0.25" inputmode="decimal" oninput="calcConv()">
+      </div><div class="funit" id="cv-u">USD</div>
+    </div>
+    <div class="field">
+      <div class="ficon fi-nt">#</div>
+      <div class="fmeta"><div class="flabel">N° CONTRATTI</div>
+        <input class="finput" id="cv-contracts" type="number" value="1" min="1" step="1" inputmode="numeric" oninput="calcConv()">
+      </div><div class="funit"></div>
+    </div>
+  </div>
+
+  <div class="conv-big">
+    <div class="conv-field">
+      <div class="fmeta"><div class="conv-lbl">TICK</div>
+        <input class="conv-finput" id="cv-tick" type="number" step="1" inputmode="decimal" oninput="convFrom('tick')">
+      </div><div class="conv-unit" id="cv-tick-u">tick</div>
+    </div>
+    <div class="conv-field" style="background:var(--s2)">
+      <div class="fmeta"><div class="conv-lbl">PUNTI</div>
+        <input class="conv-finput" id="cv-pts" type="number" step="0.25" inputmode="decimal" oninput="convFrom('pts')">
+      </div><div class="conv-unit">pt</div>
+    </div>
+    <div class="conv-field">
+      <div class="fmeta"><div class="conv-lbl">VALORE ($)</div>
+        <input class="conv-finput" id="cv-usd" type="number" step="0.5" inputmode="decimal" oninput="convFrom('usd')">
+      </div><div class="conv-unit" id="cv-usd-u">USD</div>
+    </div>
+    <div class="conv-field" style="background:var(--s2)">
+      <div class="fmeta"><div class="conv-lbl">% SUL NOZIONALE</div>
+        <input class="conv-finput" id="cv-pct" type="number" step="0.01" inputmode="decimal" oninput="convFrom('pct')">
+      </div><div class="conv-unit">%</div>
+    </div>
+    <div class="conv-field">
+      <div class="fmeta"><div class="conv-lbl">PREZZO TARGET</div>
+        <input class="conv-finput" id="cv-price2" type="number" step="0.25" inputmode="decimal" oninput="convFrom('price2')">
+      </div><div class="conv-unit" id="cv-price2-u">USD</div>
+    </div>
+  </div>
+
+  <div class="rgrid" style="margin-top:7px">
+    <div class="rc"><div class="rlabel">VALORE TICK</div><div class="rval amb" id="cv-r-tick">—</div></div>
+    <div class="rc"><div class="rlabel">VALORE PUNTO</div><div class="rval amb" id="cv-r-pt">—</div></div>
+    <div class="rc"><div class="rlabel">NOZIONALE</div><div class="rval acc" id="cv-r-noz">—</div></div>
+    <div class="rc"><div class="rlabel">1% NOZIONALE</div><div class="rval blue" id="cv-r-1pct">—</div></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PAGE: PRESET SALVATI
+══════════════════════════════════════ -->
+<div class="page" id="page-presets">
+  <div class="sec">Salva configurazione corrente</div>
+  <div class="save-row">
+    <input class="save-input" id="preset-name" placeholder="Nome preset (es. ES scalping)" maxlength="30">
+    <button class="save-btn" onclick="savePreset()">Salva</button>
+  </div>
+  <div class="sec">Preset salvati</div>
+  <div class="saved-list" id="saved-list"></div>
+</div>
+
+<!-- CHART.JS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+/* ═══════════════════════════════════════
+   CONTRACTS
+═══════════════════════════════════════ */
+const CTRS=[
+  {id:'ES',  name:'ES',   mult:50,  tick:0.25,sym:'$',cur:'USD',dayM:400,  ovnM:26487},
+  {id:'MES', name:'MES',  mult:5,   tick:0.25,sym:'$',cur:'USD',dayM:40,   ovnM:2649},
+  {id:'NQ',  name:'NQ',   mult:20,  tick:0.25,sym:'$',cur:'USD',dayM:800,  ovnM:22000},
+  {id:'MNQ', name:'MNQ',  mult:2,   tick:0.25,sym:'$',cur:'USD',dayM:80,   ovnM:2200},
+  {id:'DAX', name:'FDAX', mult:25,  tick:0.5, sym:'€',cur:'EUR',dayM:5000, ovnM:38000},
+  {id:'FDXM',name:'FDXM', mult:5,   tick:1,   sym:'€',cur:'EUR',dayM:1000, ovnM:7600},
+  {id:'CL',  name:'CL',   mult:1000,tick:0.01,sym:'$',cur:'USD',dayM:5000, ovnM:5000},
+  {id:'GC',  name:'GC',   mult:100, tick:0.1, sym:'$',cur:'USD',dayM:3000, ovnM:12000},
+];
+let C=CTRS[0], dir='long';
+
+/* ═══════════════════════════════════════
+   CHIP BUILD
+═══════════════════════════════════════ */
+const strip=document.getElementById('chips');
+CTRS.forEach((c,i)=>{
+  const el=document.createElement('div');
+  el.className='chip'+(i===0?' on':'');
+  el.innerHTML=`<div class="chip-n">${c.name}</div><div class="chip-m">${c.sym}${c.mult}/pt</div>`;
+  el.onclick=()=>{
+    document.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));
+    el.classList.add('on'); C=c;
+    updateCurr(); syncSubPages(); recalcFrom('entry');
+  };
+  strip.appendChild(el);
+});
+
+function updateCurr(){
+  ['u-entry','u-risk','u-reward','u-capital'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=C.cur;});
+  ['be-u','pc-u','cv-u','cv-usd-u','cv-price2-u'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=C.cur;});
+}
+
+function setDir(d){
+  dir=d;
+  document.getElementById('dir-long').classList.toggle('on',d==='long');
+  document.getElementById('dir-short').classList.toggle('on',d==='short');
+  recalcFrom('entry');
+}
+
+/* Sync shared entry/contracts/sl/capital to sub-pages */
+function syncSubPages(){
+  const entry=v('i-entry'), contr=v('i-contracts'), sl=v('i-sl-pts'), cap=v('i-capital');
+  const map=[
+    ['be-entry',entry],['be-contracts',contr],['be-sl',sl],
+    ['pc-entry',entry],['pc-contracts',contr],['pc-sl',sl],
+    ['cv-price',entry],['cv-contracts',contr],
+  ];
+  map.forEach(([id,val])=>{const e=document.getElementById(id);if(e&&val)e.value=val;});
+  calcBreakeven(); calcPartial(); calcConv();
+}
+
+/* ═══════════════════════════════════════
+   PAGE NAVIGATION
+═══════════════════════════════════════ */
+function showPage(id,tab){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.ntab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('page-'+id).classList.add('on');
+  tab.classList.add('on');
+  if(id==='sim') updateSim();
+}
+
+/* ═══════════════════════════════════════
+   CORE CALC (BIDIREZIONALE)
+═══════════════════════════════════════ */
+function onInput(field){recalcFrom(field); syncSubPages();}
+
+function recalcFrom(changed){
+  const c=C, tickVal=c.mult*c.tick, ptVal=c.mult;
+  const entry=pf('i-entry'), ncon=Math.max(1,pi('i-contracts')), capital=pf('i-capital')||1;
+  let sl_pts=pf('i-sl-pts'), tp_pts=pf('i-tp-pts');
+  let risk=pf('i-risk'), reward=pf('i-reward'), rr=pf('i-rr'), riskPct=pf('i-risk-pct');
+
+  if(changed==='entry'||changed==='contracts'||changed==='capital'){
+    if(sl_pts>0) risk=r2(sl_pts/c.tick*tickVal*ncon);
+    if(tp_pts>0) reward=r2(tp_pts/c.tick*tickVal*ncon);
+    if(risk>0&&reward>0) rr=r2(reward/risk);
+    if(risk>0) riskPct=r4(risk/capital*100);
+  } else if(changed==='sl-pts'){
+    risk=r2(sl_pts/c.tick*tickVal*ncon);
+    if(tp_pts>0){reward=r2(tp_pts/c.tick*tickVal*ncon);rr=risk>0?r2(reward/risk):0;}
+    else if(rr>0){reward=r2(risk*rr);tp_pts=r2(reward/(tickVal*ncon)*c.tick);}
+    riskPct=r4(risk/capital*100);
+  } else if(changed==='tp-pts'){
+    reward=r2(tp_pts/c.tick*tickVal*ncon);
+    if(sl_pts>0){risk=r2(sl_pts/c.tick*tickVal*ncon);rr=risk>0?r2(reward/risk):0;}
+    else if(rr>0){risk=r2(reward/rr);sl_pts=r2(risk/(tickVal*ncon)*c.tick);riskPct=r4(risk/capital*100);}
+  } else if(changed==='risk'){
+    sl_pts=snap(r2(risk/(tickVal*ncon)*c.tick),c.tick);
+    risk=r2(sl_pts/c.tick*tickVal*ncon);
+    if(rr>0){reward=r2(risk*rr);tp_pts=snap(r2(reward/(tickVal*ncon)*c.tick),c.tick);}
+    else if(tp_pts>0){reward=r2(tp_pts/c.tick*tickVal*ncon);rr=risk>0?r2(reward/risk):0;}
+    riskPct=r4(risk/capital*100);
+  } else if(changed==='reward'){
+    tp_pts=snap(r2(reward/(tickVal*ncon)*c.tick),c.tick);
+    reward=r2(tp_pts/c.tick*tickVal*ncon);
+    if(rr>0){risk=r2(reward/rr);sl_pts=snap(r2(risk/(tickVal*ncon)*c.tick),c.tick);riskPct=r4(risk/capital*100);}
+    else if(sl_pts>0){risk=r2(sl_pts/c.tick*tickVal*ncon);rr=risk>0?r2(reward/risk):0;riskPct=r4(risk/capital*100);}
+  } else if(changed==='rr'){
+    if(sl_pts>0){risk=r2(sl_pts/c.tick*tickVal*ncon);reward=r2(risk*rr);tp_pts=snap(r2(reward/(tickVal*ncon)*c.tick),c.tick);}
+    else if(tp_pts>0){reward=r2(tp_pts/c.tick*tickVal*ncon);risk=r2(reward/rr);sl_pts=snap(r2(risk/(tickVal*ncon)*c.tick),c.tick);}
+    if(risk>0) riskPct=r4(risk/capital*100);
+  } else if(changed==='risk-pct'){
+    risk=r2(riskPct/100*capital);
+    sl_pts=snap(r2(risk/(tickVal*ncon)*c.tick),c.tick);
+    risk=r2(sl_pts/c.tick*tickVal*ncon); riskPct=r4(risk/capital*100);
+    if(rr>0){reward=r2(risk*rr);tp_pts=snap(r2(reward/(tickVal*ncon)*c.tick),c.tick);}
+    else if(tp_pts>0){reward=r2(tp_pts/c.tick*tickVal*ncon);rr=risk>0?r2(reward/risk):0;}
+  }
+
+  sl_pts=snap(sl_pts,c.tick); tp_pts=snap(tp_pts,c.tick);
+  const slT=Math.round(sl_pts/c.tick), tpT=Math.round(tp_pts/c.tick);
+  risk=r2(slT*tickVal*ncon); reward=r2(tpT*tickVal*ncon);
+  rr=risk>0?r2(reward/risk):0; riskPct=risk>0?r4(risk/capital*100):0;
+  const notional=Math.round(entry*c.mult*ncon);
+  const slPrice=dir==='long'?entry-sl_pts:entry+sl_pts;
+  const tpPrice=dir==='long'?entry+tp_pts:entry-tp_pts;
+
+  if(changed!=='sl-pts')  sv('i-sl-pts',sl_pts);
+  if(changed!=='tp-pts')  sv('i-tp-pts',tp_pts);
+  if(changed!=='risk')    sv('i-risk',risk);
+  if(changed!=='reward')  sv('i-reward',reward);
+  if(changed!=='rr')      sv('i-rr',rr>0?rr.toFixed(2):'');
+  if(changed!=='risk-pct')sv('i-risk-pct',riskPct);
+
+  tag('tag-sl-pts',changed==='sl-pts');tag('tag-tp-pts',changed==='tp-pts');
+  tag('tag-risk',changed==='risk');tag('tag-reward',changed==='reward');
+  tag('tag-rr',changed==='rr');tag('tag-risk-pct',changed==='risk-pct');
+
+  st('sub-sl-pts',slT+' tick'); st('sub-tp-pts',tpT+' tick');
+  st('sub-risk',riskPct.toFixed(2)+'% del conto');
+  st('sub-reward',reward>0?(reward/capital*100).toFixed(2)+'% del conto':'');
+  st('noz-val',C.sym+fN(notional));
+  st('leva-day',r1(notional/(C.dayM*ncon))+'x');
+  st('leva-ovn',r1(notional/(C.ovnM*ncon))+'x');
+  st('r-sl-price',fP(slPrice));
+  st('r-sl-sub',(dir==='long'?'entry − ':'entry + ')+fP(sl_pts)+' pt');
+  st('r-tp-price',fP(tpPrice));
+  st('r-tp-sub',(dir==='long'?'entry + ':'entry − ')+fP(tp_pts)+' pt');
+  st('r-tick',C.sym+fP(tickVal)); st('r-tick-sub',C.sym+fP(ptVal)+' per punto');
+  st('r-margin-day',C.sym+fN(C.dayM*ncon));
+  st('r-margin-ovn','Overnight '+C.sym+fN(C.ovnM*ncon));
+
+  const rrN=rr>0?rr.toFixed(2)+' : 1':'—'; st('rr-display',rrN);
+  const pct=Math.min(rr/4*100,100);
+  const fill=document.getElementById('rr-fill');
+  fill.style.width=pct+'%';
+  fill.style.background=rr>=2?'var(--grn)':rr>=1?'var(--amb)':'var(--acc2)';
+  const cmt=rr<=0?'':rr<1?'Sotto 1:1 — rischi più di quanto guadagni':rr<2?'Tra 1:1 e 2:1 — accettabile, punta a 2:1':rr<3?'Sopra 2:1 — buon rapporto':'Sopra 3:1 — eccellente';
+  const el=document.getElementById('rr-cmt');
+  el.textContent=cmt; el.style.color=rr<1?'var(--acc2)':rr<2?'var(--amb)':'var(--grn)';
+
+  const rb=document.getElementById('riskbar'),rd=document.getElementById('rdot');
+  rb.className='riskbar';
+  if(riskPct<=0){rb.classList.add('ok');rd.style.background='var(--grn)';st('risk-msg','Inserisci i parametri');}
+  else if(riskPct<=1){rb.classList.add('ok');rd.style.background='var(--grn)';st('risk-msg','Rischio '+riskPct.toFixed(2)+'% — ottimo (≤1%)');}
+  else if(riskPct<=2){rb.classList.add('warn');rd.style.background='var(--amb)';st('risk-msg','Rischio '+riskPct.toFixed(2)+'% — nella norma (≤2%)');}
+  else{rb.classList.add('bad');rd.style.background='var(--acc2)';st('risk-msg','Rischio '+riskPct.toFixed(2)+'% — oltre il 2%! Riduci size o usa il Micro');}
+}
+
+function applyPreset(p){
+  const c=C, tickVal=c.mult*c.tick, ncon=Math.max(1,pi('i-contracts')), capital=pf('i-capital')||10000;
+  if(p==='rr2'||p==='rr3'){sv('i-rr',p==='rr2'?2:3);recalcFrom('rr');}
+  else if(p==='risk1'||p==='risk2'){
+    const pct=p==='risk1'?1:2;
+    sv('i-risk-pct',pct); recalcFrom('risk-pct');
+  }
+  else if(p==='micro'){
+    const microMap={ES:'MES',NQ:'MNQ',DAX:'FDXM'};
+    const mid=microMap[c.id];
+    if(mid){
+      const chips=document.querySelectorAll('.chip');
+      CTRS.forEach((ct,i)=>{if(ct.id===mid){C=ct;chips.forEach(x=>x.classList.remove('on'));chips[i].classList.add('on');}});
+      updateCurr(); recalcFrom('entry');
+    }
+  }
+  else if(p==='besl'){sv('i-sl-pts',0);recalcFrom('sl-pts');}
+  syncSubPages();
+}
+
+/* ═══════════════════════════════════════
+   BREAKEVEN
+═══════════════════════════════════════ */
+function calcBreakeven(){
+  const c=C, tickVal=c.mult*c.tick;
+  const entry=pf('be-entry'), ncon=Math.max(1,pi('be-contracts'));
+  const sl=pf('be-sl'), tp1=pf('be-tp1'), pct=pf('be-pct')/100;
+  const comm=pf('be-comm');
+  if(!entry||!sl||!tp1) return;
+  const conClose=Math.max(1,Math.round(ncon*pct)), conRemain=ncon-conClose;
+  const slT=Math.round(sl/c.tick), tp1T=Math.round(tp1/c.tick);
+  const profit1=r2(tp1T*tickVal*conClose);
+  const lossRemain=r2(slT*tickVal*conRemain);
+  const commTotal=r2(comm*(ncon*2));
+  const tp1Price=dir==='long'?entry+tp1:entry-tp1;
+  const slBePrice=entry;
+  const moveAt=tp1;
+  const guaranteed=r2(profit1-lossRemain-commTotal);
+
+  st('be-tp1-price',fP(tp1Price)+' '+C.cur);
+  st('be-profit1','+'+C.sym+fN(profit1));
+  st('be-loss-remain',conRemain>0?'-'+C.sym+fN(lossRemain):'nessun contratto rimanente');
+  st('be-move-at',fP(moveAt)+' punti → sposta SL a entry');
+  st('be-sl-be',fP(slBePrice)+' '+C.cur+' (breakeven)');
+  const gEl=document.getElementById('be-guaranteed');
+  gEl.textContent=(guaranteed>=0?'+':'')+C.sym+fN(Math.abs(guaranteed));
+  gEl.className='be-val '+(guaranteed>=0?'grn':'red');
+  st('be-comm-total','-'+C.sym+fN(commTotal));
+}
+
+/* ═══════════════════════════════════════
+   SIMULATORE
+═══════════════════════════════════════ */
+let simChart=null;
+function updateSim(){
+  const n=parseInt(document.getElementById('sim-n').value);
+  const wr=parseInt(document.getElementById('sim-wr').value)/100;
+  const rr=parseInt(document.getElementById('sim-rr').value)/10;
+  const riskAmt=parseInt(document.getElementById('sim-risk').value);
+  const capInit=parseInt(document.getElementById('sim-cap').value);
+
+  st('sim-n-val',n); st('sim-wr-val',Math.round(wr*100)+'%');
+  st('sim-rr-val',rr.toFixed(1)); st('sim-risk-val',fN(riskAmt)+' USD');
+  st('sim-cap-val',fN(capInit)+' USD');
+
+  const expPerTrade=wr*(riskAmt*rr)-(1-wr)*riskAmt;
+  const expTotal=r2(expPerTrade*n);
+
+  // build equity curve using expected values with random simulation
+  let cap=capInit, maxCap=capInit, maxDD=0;
+  const labels=['Start'], data=[capInit];
+  const rows=[];
+  for(let i=1;i<=n;i++){
+    const win=Math.random()<wr;
+    const pnl=win?r2(riskAmt*rr):-riskAmt;
+    cap=r2(cap+pnl);
+    if(cap>maxCap) maxCap=cap;
+    const dd=maxCap-cap; if(dd>maxDD) maxDD=dd;
+    labels.push(i); data.push(cap);
+    rows.push({i,win,pnl,cap});
+  }
+
+  const finalColor=cap>=capInit?'var(--grn)':'var(--acc2)';
+  const expEl=document.getElementById('sim-exp');
+  expEl.textContent=(expTotal>=0?'+':'')+C.sym+fN(Math.abs(expTotal));
+  expEl.className='stat-val '+(expTotal>=0?'grn':'red');
+  st('sim-dd','-'+C.sym+fN(maxDD));
+  const finEl=document.getElementById('sim-final');
+  finEl.textContent=C.sym+fN(cap);
+  finEl.className='stat-val '+(cap>=capInit?'grn':'red');
+
+  // chart
+  if(simChart) simChart.destroy();
+  const ctx=document.getElementById('sim-chart').getContext('2d');
+  simChart=new Chart(ctx,{
+    type:'line',
+    data:{labels,datasets:[{
+      data,borderColor:cap>=capInit?'#00dfa0':'#fa6d6d',
+      borderWidth:2,pointRadius:0,tension:0.3,fill:true,
+      backgroundColor:cap>=capInit?'rgba(0,223,160,.08)':'rgba(250,109,109,.08)',
+    }]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:'#6868a0',font:{family:'DM Mono',size:10},maxTicksLimit:8},grid:{color:'rgba(255,255,255,.04)'}},
+        y:{ticks:{color:'#6868a0',font:{family:'DM Mono',size:10},callback:v=>'$'+fN(v)},grid:{color:'rgba(255,255,255,.04)'}}
+      }
+    }
+  });
+
+  // table
+  const tbody=document.getElementById('sim-tbody');
+  tbody.innerHTML=rows.map(r=>`<tr>
+    <td style="color:var(--muted)">${r.i}</td>
+    <td style="color:${r.win?'var(--grn)':'var(--acc2)'}">${r.win?'WIN':'LOSS'}</td>
+    <td style="color:${r.pnl>=0?'var(--grn)':'var(--acc2)'}">${r.pnl>=0?'+':''}${C.sym}${fN(Math.abs(r.pnl))}</td>
+    <td>${C.sym}${fN(r.cap)}</td>
+  </tr>`).join('');
+}
+
+/* ═══════════════════════════════════════
+   SCALA OUT / PARTIAL CLOSE
+═══════════════════════════════════════ */
+function calcPartial(){
+  const c=C, tickVal=c.mult*c.tick;
+  const entry=pf('pc-entry'), ncon=Math.max(2,pi('pc-contracts'));
+  const sl=pf('pc-sl'), tp1=pf('pc-tp1'), tp2=pf('pc-tp2'), tp3=pf('pc-tp3');
+  if(!entry||!sl) return;
+
+  const tps=[tp1,tp2,tp3].filter(x=>x>0);
+  const n=tps.length;
+  if(n===0) return;
+
+  // distribute contracts as evenly as possible; last target gets remainder
+  const perTarget=Math.floor(ncon/n);
+  const splits=tps.map((_,i)=>i===n-1?ncon-(perTarget*(n-1)):perTarget);
+
+  // render split controls
+  const splitDiv=document.getElementById('pc-splits');
+  splitDiv.innerHTML=tps.map((tp,i)=>`
+    <div class="field${i<n-1?'':' last'}">
+      <div class="ficon fi-grn">${i+1}</div>
+      <div class="fmeta">
+        <div class="flabel">TP${i+1} (+${fP(tp)} pt) — ${fP(dir==='long'?entry+tp:entry-tp)}</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:2px">
+          <input type="number" value="${splits[i]}" min="1" max="${ncon}" step="1"
+            style="width:56px;background:transparent;border:none;outline:none;font:500 18px/1 var(--mono);color:var(--txt);-moz-appearance:textfield"
+            oninput="splits[${i}]=Math.max(1,parseInt(this.value)||1);renderPartialResults(splits,tps,ncon,sl,entry,tickVal)">
+          <span style="font:400 11px/1 var(--mono);color:var(--muted)">contratti</span>
+        </div>
+      </div>
+      <div style="font:500 14px/1 var(--mono);color:var(--grn)">+${c.sym}${fN(Math.round(tp/c.tick)*tickVal*splits[i])}</div>
+    </div>`).join('');
+
+  renderPartialResults(splits,tps,ncon,sl,entry,tickVal);
+}
+
+function renderPartialResults(splits,tps,ncon,sl,entry,tickVal){
+  const c=C;
+  const slT=Math.round(sl/c.tick);
+  let cumProfit=0, cumConClosed=0;
+  const rows=[];
+  tps.forEach((tp,i)=>{
+    const conHere=splits[i]||0;
+    const tpT=Math.round(tp/c.tick);
+    const profit=r2(tpT*tickVal*conHere);
+    cumProfit+=profit; cumConClosed+=conHere;
+    const conRemain=ncon-cumConClosed;
+    const lossIfSL=r2(slT*tickVal*conRemain);
+    const netWorst=r2(cumProfit-lossIfSL);
+    rows.push({i,tp,conHere,profit,cumProfit,conRemain,lossIfSL,netWorst});
+  });
+
+  const resDiv=document.getElementById('pc-results');
+  resDiv.innerHTML=rows.map(r=>`
+    <div class="rc"><div class="rlabel">PROFIT A TP${r.i+1}</div>
+      <div class="rval grn">+${c.sym}${fN(r.profit)}</div>
+      <div class="rsub">${r.conHere} contratti</div></div>
+    <div class="rc"><div class="rlabel">SCENARIO PEGGIORE</div>
+      <div class="rval ${r.netWorst>=0?'grn':'red'}">${r.netWorst>=0?'+':''}${c.sym}${fN(Math.abs(r.netWorst))}</div>
+      <div class="rsub">${r.conRemain} rimangono</div></div>`).join('');
+
+  // visual bar
+  const vis=document.getElementById('pc-visual');
+  const totalReward=rows[rows.length-1].cumProfit;
+  const totalRisk=r2(slT*tickVal*ncon);
+  vis.innerHTML=`
+    <div style="display:flex;justify-content:space-between;font:400 10px/1 var(--mono);color:var(--muted);margin-bottom:6px">
+      <span>RISCHIO TOTALE</span><span style="color:var(--acc2)">-${c.sym}${fN(totalRisk)}</span>
+    </div>
+    ${rows.map((r,i)=>{
+      const pct=totalRisk>0?Math.min(r.cumProfit/totalRisk*100,100):0;
+      return `<div style="margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;font:400 10px/1 var(--mono);color:var(--muted);margin-bottom:4px">
+          <span>Dopo TP${i+1} (+${fP(r.tp)} pt)</span>
+          <span style="color:${r.netWorst>=0?'var(--grn)':'var(--amb)'}">scenario peggiore ${r.netWorst>=0?'+':''}${c.sym}${fN(Math.abs(r.netWorst))}</span>
+        </div>
+        <div class="pv-bar"><div class="pv-fill" style="width:${pct}%"></div></div>
+        <div class="pv-labels"><span>0</span><span>Breakeven</span><span>+${c.sym}${fN(totalReward)}</span></div>
+      </div>`;
+    }).join('')}`;
+}
+
+/* ═══════════════════════════════════════
+   CONVERSIONE
+═══════════════════════════════════════ */
+function calcConv(){convFrom('price');}
+function convFrom(src){
+  const c=C, tickVal=c.mult*c.tick, ptVal=c.mult;
+  const price=pf('cv-price')||0, ncon=Math.max(1,pi('cv-contracts'));
+  const notional=price*c.mult*ncon;
+
+  let tick=pf('cv-tick'), pts=pf('cv-pts'), usd=pf('cv-usd'), pct=pf('cv-pct'), price2=pf('cv-price2');
+
+  if(src==='tick'){ pts=r2(tick*c.tick); usd=r2(tick*tickVal*ncon); pct=notional>0?r4(usd/notional*100):0; price2=dir==='long'?price+pts:price-pts; }
+  else if(src==='pts'){ tick=Math.round(pts/c.tick); usd=r2(tick*tickVal*ncon); pct=notional>0?r4(usd/notional*100):0; price2=dir==='long'?price+pts:price-pts; }
+  else if(src==='usd'){ tick=Math.round(usd/(tickVal*ncon)); pts=r2(tick*c.tick); pct=notional>0?r4(usd/notional*100):0; price2=dir==='long'?price+pts:price-pts; }
+  else if(src==='pct'){ usd=r2(pct/100*notional); tick=Math.round(usd/(tickVal*ncon)); pts=r2(tick*c.tick); price2=dir==='long'?price+pts:price-pts; }
+  else if(src==='price2'){ pts=Math.abs(price2-price); tick=Math.round(pts/c.tick); pts=r2(tick*c.tick); usd=r2(tick*tickVal*ncon); pct=notional>0?r4(usd/notional*100):0; }
+  else{ tick=0;pts=0;usd=0;pct=0;price2=price; }
+
+  if(src!=='tick')  sv('cv-tick',tick);
+  if(src!=='pts')   sv('cv-pts',pts);
+  if(src!=='usd')   sv('cv-usd',usd);
+  if(src!=='pct')   sv('cv-pct',pct);
+  if(src!=='price2')sv('cv-price2',price2);
+
+  st('cv-r-tick',c.sym+fP(tickVal)); st('cv-r-pt',c.sym+fP(ptVal));
+  st('cv-r-noz',c.sym+fN(notional)); st('cv-r-1pct',c.sym+fN(r2(notional*0.01)));
+}
+
+/* ═══════════════════════════════════════
+   PRESET SAVE/LOAD
+═══════════════════════════════════════ */
+function savePreset(){
+  const name=document.getElementById('preset-name').value.trim();
+  if(!name) return;
+  const preset={
+    name, contract:C.id, dir,
+    entry:v('i-entry'), contracts:v('i-contracts'),
+    sl:v('i-sl-pts'), tp:v('i-tp-pts'),
+    rr:v('i-rr'), capital:v('i-capital'),
+    ts:Date.now()
+  };
+  const saved=getPresets();
+  saved.push(preset);
+  localStorage.setItem('fc_presets',JSON.stringify(saved));
+  document.getElementById('preset-name').value='';
+  renderPresets();
+}
+
+function getPresets(){try{return JSON.parse(localStorage.getItem('fc_presets')||'[]');}catch{return[];}}
+
+function renderPresets(){
+  const list=document.getElementById('saved-list');
+  const saved=getPresets();
+  if(!saved.length){list.innerHTML='<div style="padding:16px 14px;font:400 12px/1 var(--mono);color:var(--muted)">Nessun preset salvato</div>';return;}
+  list.innerHTML=saved.map((p,i)=>`
+    <div class="saved-item" onclick="loadPreset(${i})">
+      <div style="flex:1">
+        <div class="saved-name">${p.name}</div>
+        <div class="saved-detail">${p.contract} · Entry ${p.entry} · SL ${p.sl}pt · TP ${p.tp}pt · R:R ${p.rr}</div>
+      </div>
+      <div class="saved-del" onclick="event.stopPropagation();deletePreset(${i})">✕</div>
+    </div>`).join('');
+}
+
+function loadPreset(i){
+  const p=getPresets()[i];
+  if(!p) return;
+  const ct=CTRS.find(x=>x.id===p.contract)||CTRS[0];
+  C=ct;
+  const chips=document.querySelectorAll('.chip');
+  CTRS.forEach((c,j)=>{if(c.id===ct.id){chips.forEach(x=>x.classList.remove('on'));chips[j].classList.add('on');}});
+  dir=p.dir||'long';
+  document.getElementById('dir-long').classList.toggle('on',dir==='long');
+  document.getElementById('dir-short').classList.toggle('on',dir==='short');
+  sv('i-entry',p.entry); sv('i-contracts',p.contracts);
+  sv('i-sl-pts',p.sl); sv('i-tp-pts',p.tp);
+  sv('i-capital',p.capital);
+  updateCurr(); showPage('calc',document.querySelector('.ntab'));
+  document.querySelectorAll('.ntab').forEach((t,i)=>{t.classList.toggle('on',i===0);});
+  recalcFrom('sl-pts'); syncSubPages();
+}
+
+function deletePreset(i){
+  const saved=getPresets(); saved.splice(i,1);
+  localStorage.setItem('fc_presets',JSON.stringify(saved));
+  renderPresets();
+}
+
+/* ═══════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════ */
+function v(id){return document.getElementById(id)?.value||''}
+function pf(id){return parseFloat(v(id))||0}
+function pi(id){return parseInt(v(id))||0}
+function sv(id,val){const e=document.getElementById(id);if(e)e.value=(val===0||val==='')?'':val;}
+function st(id,txt){const e=document.getElementById(id);if(e)e.textContent=txt;}
+function tag(id,isInput){const e=document.getElementById(id);if(!e)return;e.textContent=isInput?'input':'calcolato';e.className='ftag '+(isInput?'inp':'out');}
+function snap(pts,tick){return Math.round(pts/tick)*tick;}
+function r1(n){return Math.round(n*10)/10}
+function r2(n){return Math.round(n*100)/100}
+function r4(n){return Math.round(n*10000)/10000}
+function fN(n){return Math.abs(n)>=1000?Math.round(n).toLocaleString('it-IT'):n.toFixed(2);}
+function fP(n){return n===0?'0':n.toFixed(2);}
+
+/* ═══════════════════════════════════════
+   INIT
+═══════════════════════════════════════ */
+updateCurr();
+recalcFrom('sl-pts');
+syncSubPages();
+renderPresets();
+
+/* ═══════════════════════════════════════
+   iOS STANDALONE BANNER
+═══════════════════════════════════════ */
+(function(){
+  const isStandalone=window.navigator.standalone===true||window.matchMedia('(display-mode: standalone)').matches;
+  const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  const isSafari=/safari/i.test(navigator.userAgent)&&!/chrome/i.test(navigator.userAgent);
+  const banner=document.getElementById('install-banner');
+  if(isStandalone||(!isIOS&&!isSafari)){banner.style.display='none';}
+})();
+</script>
+</body>
+</html>
